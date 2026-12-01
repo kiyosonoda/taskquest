@@ -279,6 +279,31 @@ kbd.k-cyan { background: var(--medium); }
 /* Control legend pinned to the bottom of the title / options screens. */
 .t-prompts { position: absolute; left: 0; right: 0; bottom: 10px; }
 
+/* CONQUISTAS: the wisdom phrases earned so far, newest first. Fills the title screen
+ * above the control legend; the list scrolls with ↑ ↓. */
+.title-inner:has(.feats) { width: var(--screen-w); height: var(--screen-h); padding: 0; }
+.feats { height: 100%; padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.feats-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.feats-count { font-size: 9px; color: var(--dim); }
+.feats-list {
+  flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; list-style: none;
+  display: flex; flex-direction: column; gap: 8px; padding: 0 2px 4px 18px;
+}
+.feats-list::-webkit-scrollbar { display: none; }
+.feat { position: relative; padding: 8px 10px; border: 3px solid var(--dark); border-radius: 6px; flex: none; }
+.feat.on { border-color: var(--text); }
+.feat.on::before { content: '▶'; position: absolute; left: -20px; top: 50%; margin-top: -7px; font-size: 10px; color: var(--text); }
+.feat-lv { font-size: 7px; color: var(--dim); margin-bottom: 6px; }
+.feat.on .feat-lv { color: var(--medium); }
+.feat-text { font-size: 8px; line-height: 2; color: var(--muted); overflow-wrap: anywhere; }
+.feat.on .feat-text { color: var(--text); }
+.feat.locked { border-style: dashed; }
+.feat.locked .feat-text { color: var(--dark); }
+.feats-empty {
+  flex: 1; display: grid; place-items: center; text-align: center;
+  font-size: 8px; line-height: 2; color: var(--muted);
+}
+
 /* Title menu */
 /* Long button boxes; the selected one gets the white outline (no cursor arrow). */
 .t-menu { display: flex; flex-direction: column; gap: 10px; width: 220px; margin: 0 auto; }

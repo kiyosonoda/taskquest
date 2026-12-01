@@ -45,6 +45,7 @@ Nenhuma outra tecla faz nada, exceto quando se digita um nome (aí o teclado dig
 ## Tela de título
 
 - **START:** vai para a lista de quests. Na primeira vez (e depois de um reset), abre antes o **NOVO PERSONAGEM**: escolha o nome, aperte CONFIRMAR e responda SIM em "SALVAR PERSONAGEM?". Todo personagem começa como trabalhador.
+- **CONQUISTAS** (aparece depois que o personagem existe): as frases de sabedoria já ganhas, uma por nível, da mais nova para a mais antiga. `↑ ↓` percorre a lista.
 - **OPÇÕES** (aparece depois que o personagem existe):
   - **Som:** liga ou desliga.
   - **Nome:** nome do personagem (até 12 letras).

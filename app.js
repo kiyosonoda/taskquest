@@ -1370,14 +1370,37 @@ function startGame() {
 }
 
 // ---------------------------------------------------------------- title screen: START / OPÇÕES
-// screen: 'menu' | 'options' | 'setup' | 'naming' | 'confirm' (reset) | 'save' (new hero) | 'dying'
+// screen: 'menu' | 'feats' (CONQUISTAS) | 'options' | 'setup' | 'naming' | 'confirm' (reset) | 'save' (new hero) | 'dying'
 // flow: which screen the name entry returns to ('options' or 'setup').
-const title = { screen: 'menu', flow: 'options', sel: 0, opt: 0, yes: 1, error: '' };
+const title = { screen: 'menu', flow: 'options', sel: 0, opt: 0, yes: 1, error: '', feat: 0 };
 // Before the first hero is created (first run or after a reset), the menu offers only START.
 // HORA EXTRA only shows after its secret code is typed on this menu, and only until the app
 // is closed: it is never saved, so every launch starts with the button hidden again.
 let overtimeUnlocked = false;
-const titleMenu = () => [...(state.setupDone ? ['START', 'OPÇÕES'] : ['START']), ...(overtimeUnlocked ? ['HORA EXTRA'] : [])];
+const titleMenu = () => [...(state.setupDone ? ['START', 'CONQUISTAS', 'OPÇÕES'] : ['START']), ...(overtimeUnlocked ? ['HORA EXTRA'] : [])];
+// CONQUISTAS: every wisdom phrase earned so far, newest first. Each level from LV 2 gave one;
+// LV 100 gave the congratulations instead of a phrase.
+function featList() {
+  const out = [];
+  for (let lv = state.player.level; lv >= 2; lv--) {
+    out.push({ lv, text: lv >= MAX_LEVEL ? 'PARABÉNS! VOCÊ CHEGOU AO NÍVEL MÁXIMO.' : PHRASES[Math.min(lv - 2, PHRASES.length - 1)] });
+  }
+  return out;
+}
+function featsHTML() {
+  const list = featList(), total = MAX_LEVEL - 1, lv = state.player.level;
+  const items = list.map((f, i) =>
+    `<li class="feat ${i === title.feat ? 'on' : ''}"><div class="feat-lv">LV. ${f.lv}</div><div class="feat-text">${esc(f.text)}</div></li>`).join('');
+  // The next one, on top of the list, stays a mystery until it's earned.
+  const next = lv < MAX_LEVEL ? `<li class="feat locked"><div class="feat-lv">LV. ${lv + 1}</div><div class="feat-text">???</div></li>` : '';
+  const body = list.length
+    ? `<ul class="feats-list" id="feats-list">${next}${items}</ul>`
+    : `<div class="feats-empty">SUBA DE NÍVEL PARA GANHAR<br>SUA PRIMEIRA FRASE DE SABEDORIA.</div>`;
+  return `<div class="feats">
+    <div class="feats-head"><span>CONQUISTAS</span><span class="feats-count">${list.length}/${total}</span></div>
+    ${body}
+  </div>`;
+}
 // The classic NES cheat code: ↑ ↑ ↓ ↓ ← → ← → B A (here B is X and A is Z).
 const SECRET_CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'];
 const secretBuf = [];
@@ -1421,6 +1444,17 @@ function renderTitle() {
       <div class="title-sub">Your corporate journey</div>
       <h1 class="title-logo">TaskQuest</h1>
       <div class="t-menu">${titleMenu().map((l, i) => `<div class="t-opt ${l === 'HORA EXTRA' ? 't-secret' : ''} ${i === t.sel ? 'on' : ''}">${l}</div>`).join('')}</div>`;
+    return;
+  }
+  if (t.screen === 'feats') {
+    el.innerHTML = featsHTML();
+    const on = el.querySelector('.feat.on');
+    if (on) {
+      // Keep the hidden next one in view too when the newest phrase is selected.
+      const before = on.previousElementSibling;
+      if (before && before.classList.contains('locked')) before.scrollIntoView({ block: 'nearest' });
+      on.scrollIntoView({ block: 'nearest' });
+    }
     return;
   }
   let body;
@@ -1513,7 +1547,18 @@ function titleInput(b) {
       t.flow = 'setup'; t.screen = 'setup'; t.opt = 0; t.error = ''; sfx.open(); renderTitle();
       showHeroFrame(heroAnim.frame, true); return;
     }
+    if (pick === 'CONQUISTAS') { t.screen = 'feats'; t.feat = 0; sfx.open(); return renderTitle(); }
     t.flow = 'options'; t.screen = 'options'; t.opt = 0; sfx.open(); return renderTitle();
+  }
+  if (t.screen === 'feats') {
+    const n = featList().length;
+    if (b === 'up' || b === 'down') {
+      const next = Math.max(0, Math.min(n - 1, t.feat + (b === 'down' ? 1 : -1)));
+      if (next !== t.feat) { t.feat = next; sfx.move(); renderTitle(); }
+      return;
+    }
+    if (b === 'a' || b === 'b') { t.screen = 'menu'; sfx.close(); renderTitle(); }
+    return;
   }
   if (t.screen === 'save') {
     if (b === 'left' || b === 'right') { t.yes = 1 - t.yes; sfx.move(); return renderTitle(); }
