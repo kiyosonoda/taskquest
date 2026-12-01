@@ -35,6 +35,8 @@ const XP_PER_LEVEL = 100;
 const xpNeed = () => XP_PER_LEVEL; // every level costs the same
 const MAX_LEVEL = 100;             // reaching it unlocks the hero's color (OPÇÕES → COR)
 
+// The LV 1 phrase: shown once, when a new hero starts the game (first START or after a reset).
+const PHRASE_LV1 = 'Sua jornada começa agora, uma quest de cada vez.';
 // Level-up reward: a motivational phrase. One per level: reaching LV n shows PHRASES[n - 2],
 // so the 98 phrases cover LV 2 to LV 99. LV 100 has no phrase: it's the color-unlock surprise.
 const PHRASES = [
@@ -959,10 +961,12 @@ function openLevelUp(level, fact) {
     : `<div class="lu-unlock">SABEDORIA DESBLOQUEADA!</div>
        <div class="lu-box"><p class="lu-fact">${esc(fact)}</p></div>
        ${skinUnlockedAt(level) ? skinUnlockHTML(skinUnlockedAt(level)) : ''}`;
+  // LV 1 isn't a level up: it's the welcome card of a brand-new hero.
+  const first = level <= 1;
   $('#modal-root').innerHTML = `
   <div class="modal levelup-modal" role="dialog">
-    <div class="lu-title">LEVEL UP!</div>
-    <div class="lu-level">LV. ${level} · +1 HP</div>
+    <div class="lu-title">${first ? 'NOVA JORNADA!' : 'LEVEL UP!'}</div>
+    <div class="lu-level">${first ? 'LV. 1' : `LV. ${level} · +1 HP`}</div>
     ${body}
     <div class="f-row active"><div class="f-btns"><div class="f-btn ok on">${ICON_CHECK}CONTINUAR</div></div></div>
   </div>`;
@@ -1378,17 +1382,18 @@ const title = { screen: 'menu', flow: 'options', sel: 0, opt: 0, yes: 1, error: 
 // is closed: it is never saved, so every launch starts with the button hidden again.
 let overtimeUnlocked = false;
 const titleMenu = () => [...(state.setupDone ? ['START', 'CONQUISTAS', 'OPÇÕES'] : ['START']), ...(overtimeUnlocked ? ['HORA EXTRA'] : [])];
-// CONQUISTAS: every wisdom phrase earned so far, newest first. Each level from LV 2 gave one;
-// LV 100 gave the congratulations instead of a phrase.
+// CONQUISTAS: every wisdom phrase earned so far, newest first. LV 1 gave one when the hero
+// started, each level up gave another, and LV 100 gave the congratulations instead.
 function featList() {
   const out = [];
-  for (let lv = state.player.level; lv >= 2; lv--) {
-    out.push({ lv, text: lv >= MAX_LEVEL ? 'PARABÉNS! VOCÊ CHEGOU AO NÍVEL MÁXIMO.' : PHRASES[Math.min(lv - 2, PHRASES.length - 1)] });
+  for (let lv = state.player.level; lv >= 1; lv--) {
+    out.push({ lv, text: lv >= MAX_LEVEL ? 'PARABÉNS! VOCÊ CHEGOU AO NÍVEL MÁXIMO.'
+      : lv === 1 ? PHRASE_LV1 : PHRASES[Math.min(lv - 2, PHRASES.length - 1)] });
   }
   return out;
 }
 function featsHTML() {
-  const list = featList(), total = MAX_LEVEL - 1, lv = state.player.level;
+  const list = featList(), total = MAX_LEVEL, lv = state.player.level;
   const items = list.map((f, i) =>
     `<li class="feat ${i === title.feat ? 'on' : ''}"><div class="feat-lv">LV. ${f.lv}</div><div class="feat-text">${esc(f.text)}</div></li>`).join('');
   // The next one, on top of the list, stays a mystery until it's earned.
@@ -1566,7 +1571,10 @@ function titleInput(b) {
     if (b === 'a') {
       state.setupDone = true; save();
       t.screen = 'menu'; t.flow = 'options'; renderTitle();
-      return startGame();
+      startGame();
+      // A new hero gets the LV 1 phrase right away, once the title screen has faded out.
+      setTimeout(() => openLevelUp(1, PHRASE_LV1), 350);
+      return;
     }
     return;
   }
