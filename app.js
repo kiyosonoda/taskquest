@@ -767,6 +767,7 @@ function deadlineGroup(t, now) {
   const monthStart = n => new Date(day.getFullYear(), day.getMonth() + n, 1).getTime();
   const nextMonday = plusDays((8 - day.getDay()) % 7 || 7);
   if (t < plusDays(1)) return 'HOJE';
+  if (t < plusDays(2)) return 'AMANHÃ'; // even on a Sunday, when tomorrow is already next week
   if (t < nextMonday) return 'ESTA SEMANA';
   if (t < nextMonday + 7 * 864e5) return 'PRÓXIMA SEMANA';
   if (t < monthStart(1)) return 'ESTE MÊS';
